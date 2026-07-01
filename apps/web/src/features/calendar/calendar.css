@@ -1,0 +1,39 @@
+/* FullCalendar theme overrides using Machine design tokens */
+
+.fc {
+  --fc-border-color: var(--border-default);
+  --fc-button-bg-color: var(--bg-surface-hover);
+  --fc-button-border-color: var(--border-default);
+  --fc-button-text-color: var(--text-primary);
+  --fc-button-hover-bg-color: var(--bg-surface-hover);
+  --fc-button-hover-border-color: var(--border-default);
+  --fc-button-active-bg-color: var(--text-primary);
+  --fc-button-active-border-color: var(--text-primary);
+  --fc-button-active-text-color: var(--bg-primary);
+  --fc-today-bg-color: transparent;
+  --fc-neutral-bg-color: var(--bg-surface);
+  --fc-page-bg-color: var(--bg-surface);
+  --fc-event-text-color: #fff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.fc .fc-toolbar-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.fc .fc-col-header-cell-cushion { color: var(--text-secondary); font-weight: 500; }
+.fc .fc-daygrid-day-number { color: var(--text-muted); font-size: 0.75rem; }
+.fc .fc-day-today .fc-daygrid-day-number { color: var(--text-primary); font-weight: 700; }
+.fc .fc-day-today { background: var(--bg-surface-hover) !important; }
+.fc .fc-button { border-radius: 6px; font-size: 0.75rem; font-weight: 500; padding: 4px 10px; color: var(--text-secondary); }
+.fc .fc-button:hover { color: var(--text-primary); }
+.fc .fc-button:focus { box-shadow: none; }
+/* Active view-switcher button — FullCalendar's --fc-button-active-text-color
+   token is shadowed by the inherited color on .fc, so override directly. */
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active { color: var(--bg-primary) !important; background-color: var(--text-primary) !important; border-color: var(--text-primary) !important; }
+.fc .fc-event { border-radius: 4px; font-size: 0.75rem; padding: 1px 4px; cursor: pointer; }
+.fc-inbox-event { opacity: 0.65; border-style: dashed !important; }
+.fc-inbox-event:hover { opacity: 0.85; }
+.fc .fc-scrollgrid { border-color: var(--border-default); }
+.fc .fc-scrollgrid td, .fc .fc-scrollgrid th { border-color: var(--border-default); }

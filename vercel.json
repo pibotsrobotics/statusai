@@ -1,0 +1,14 @@
+{
+  "crons": [
+    {
+      "path": "/api/v1/cron",
+      "schedule": "0 3 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.ts"
+    }
+  ]
+}

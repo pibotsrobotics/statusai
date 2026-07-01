@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>
+    .knot { fill: none; stroke: #0a0a0a; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+    @media (prefers-color-scheme: dark) { .knot { stroke: #fafafa; } }
+  </style>
+  <defs>
+    <mask id="weave">
+      <rect width="100" height="100" fill="white"/>
+      <rect x="34" y="44" width="32" height="12" fill="black" transform="rotate(-45 50 50)"/>
+    </mask>
+  </defs>
+  <g class="knot">
+    <rect x="8" y="36" width="84" height="28" rx="14" transform="rotate(45 50 50)"/>
+    <rect x="8" y="36" width="84" height="28" rx="14" transform="rotate(-45 50 50)" mask="url(#weave)"/>
+  </g>
+</svg>

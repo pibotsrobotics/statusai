@@ -1,0 +1,53 @@
+:root {
+  --bg-primary: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f4f4f5;
+  --border-default: #e4e4e7;
+  --border-subtle: #f4f4f5;
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #a1a1aa;
+
+  --tag-slate: #94a3b8;
+  --tag-rose: #fb7185;
+  --tag-amber: #fbbf24;
+  --tag-emerald: #34d399;
+  --tag-sky: #38bdf8;
+  --tag-violet: #a78bfa;
+  --tag-fuchsia: #e879f9;
+  --tag-teal: #2dd4bf;
+  --tag-zinc: #a1a1aa;
+
+  --status-open: #a1a1aa;
+  --status-in-progress: #3b82f6;
+  --status-done: #10b981;
+  --status-monitoring: #f59e0b;
+  --status-linked-out: #a1a1aa;
+  --status-closed: #a1a1aa;
+
+  --priority-low: #a1a1aa;
+  --priority-medium: #60a5fa;
+  --priority-high: #f97316;
+  --priority-urgent: #ef4444;
+}
+
+.dark {
+  --bg-primary: #09090b;
+  --bg-surface: #18181b;
+  --bg-surface-hover: #27272a;
+  --border-default: #27272a;
+  --border-subtle: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --tag-slate: #64748b;
+  --tag-rose: #f43f5e;
+  --tag-amber: #f59e0b;
+  --tag-emerald: #10b981;
+  --tag-sky: #0ea5e9;
+  --tag-violet: #8b5cf6;
+  --tag-fuchsia: #d946ef;
+  --tag-teal: #14b8a6;
+  --tag-zinc: #71717a;
+}

@@ -1,0 +1,442 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Users & Sessions ──────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String?
+  role         String    @default("admin") // admin | client
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  portalAccess ClientUser?
+  googleAccount GoogleCalendarAccount?
+
+  @@map("users")
+}
+
+model GoogleCalendarAccount {
+  id                  String    @id @default(cuid())
+  userId              String    @unique @map("user_id")
+  googleSub           String    @unique @map("google_sub")
+  email               String
+  accessTokenEnc      String    @map("access_token_enc")
+  refreshTokenEnc     String    @map("refresh_token_enc")
+  accessTokenExpires  DateTime  @map("access_token_expires")
+  scope               String
+  primaryCalendarId   String    @default("primary") @map("primary_calendar_id")
+  primaryTasklistId   String?   @map("primary_tasklist_id")
+  eventsSyncToken     String?   @map("events_sync_token")
+  lastFullSyncAt      DateTime? @map("last_full_sync_at")
+  lastIncrementalAt   DateTime? @map("last_incremental_at")
+  watchChannelId      String?   @map("watch_channel_id")
+  watchResourceId     String?   @map("watch_resource_id")
+  watchExpiresAt      DateTime? @map("watch_expires_at")
+  status              String    @default("active")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inboxItems          CalendarInboxItem[]
+
+  @@map("google_calendar_accounts")
+}
+
+model CalendarInboxItem {
+  id                String    @id @default(cuid())
+  accountId         String    @map("account_id")
+  source            String
+  googleItemId      String    @map("google_item_id")
+  googleCalendarId  String?   @map("google_calendar_id")
+  googleTasklistId  String?   @map("google_tasklist_id")
+  etag              String?
+  title             String
+  startsAt          DateTime? @map("starts_at")
+  endsAt            DateTime? @map("ends_at")
+  isAllDay          Boolean   @default(false) @map("is_all_day")
+  rawPayload        String    @map("raw_payload")
+  status            String    @default("pending")
+  approvedAs        String?   @map("approved_as")
+  approvedMeetingId String?   @map("approved_meeting_id")
+  approvedTaskId    String?   @map("approved_task_id")
+  dismissedAt       DateTime? @map("dismissed_at")
+  firstSeenAt       DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  account           GoogleCalendarAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, source, googleItemId])
+  @@index([status, accountId])
+  @@index([startsAt])
+  @@map("calendar_inbox_items")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  csrfToken String   @map("csrf_token")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+// ─── Clients ───────────────────────────────────────────────────────────────
+
+model Client {
+  id         String    @id @default(cuid())
+  name       String
+  company    String?
+  email      String?
+  phone      String?
+  notes      String?
+  archivedAt DateTime? @map("archived_at")
+  deletedAt  DateTime? @map("deleted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  projectClients ProjectClient[]
+  portalUser     ClientUser?
+  requests       ClientRequest[]
+
+  @@map("clients")
+}
+
+// ─── Client Portal User (login credentials for a client) ──────────────────
+
+model ClientUser {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  clientId  String   @unique @map("client_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("client_users")
+}
+
+// ─── Main Projects ─────────────────────────────────────────────────────────
+
+model MainProject {
+  id          String    @id @default(cuid())
+  name        String
+  colorTag    String    @default("sky") @map("color_tag")
+  status      String    @default("active")
+  // Reason captured when status flips to `on_hold`. Cleared back to null when
+  // the project moves to any other status. Free-form short text.
+  holdReason  String?   @map("hold_reason")
+  notes       String?
+  description String?
+  startDate   DateTime? @map("start_date")
+  dueDate     DateTime? @map("due_date")
+  archivedAt  DateTime? @map("archived_at")
+  deletedAt  DateTime? @map("deleted_at")
+  orderIndex Int       @default(0) @map("order_index")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  subProjects    SubProject[]
+  tasks          Task[]
+  projectClients ProjectClient[]
+  reports        Report[]
+  meetings       Meeting[]
+  clientRequests ClientRequest[]
+
+  @@map("main_projects")
+}
+
+// ─── Sub-Projects ──────────────────────────────────────────────────────────
+
+model SubProject {
+  id            String    @id @default(cuid())
+  mainProjectId String    @map("main_project_id")
+  name          String
+  status        String    @default("active")
+  holdReason    String?   @map("hold_reason")
+  notes         String?
+  startDate     DateTime? @map("start_date")
+  targetDate    DateTime? @map("target_date")
+  archivedAt    DateTime? @map("archived_at")
+  deletedAt     DateTime? @map("deleted_at")
+  orderIndex    Int       @default(0) @map("order_index")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  mainProject    MainProject     @relation(fields: [mainProjectId], references: [id], onDelete: Cascade)
+  tasks          Task[]
+  projectClients ProjectClient[]
+  reports        Report[]
+  meetings       Meeting[]
+
+  @@map("sub_projects")
+}
+
+// ─── Project Clients (polymorphic) ─────────────────────────────────────────
+// Exactly one of mainProjectId / subProjectId must be set (enforced by trigger)
+
+model ProjectClient {
+  id            String    @id @default(cuid())
+  clientId      String    @map("client_id")
+  mainProjectId String?   @map("main_project_id")
+  subProjectId  String?   @map("sub_project_id")
+  role          String    @default("stakeholder") // owner | stakeholder | viewer
+  linkedAt      DateTime  @default(now()) @map("linked_at")
+
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  mainProject MainProject? @relation(fields: [mainProjectId], references: [id], onDelete: Cascade)
+  subProject  SubProject?  @relation(fields: [subProjectId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, mainProjectId])
+  @@unique([clientId, subProjectId])
+  @@map("project_clients")
+}
+
+// ─── Tasks ─────────────────────────────────────────────────────────────────
+// status: open | in_progress | done | closed | monitoring | linked_out
+// Exactly one of mainProjectId / subProjectId must be set (enforced by trigger)
+
+model Task {
+  id                    String    @id @default(cuid())
+  refId                 String?   @unique @map("ref_id")
+  mainProjectId         String?   @map("main_project_id")
+  subProjectId          String?   @map("sub_project_id")
+  title                 String
+  description           String?
+  status                String    @default("open")
+  priority              String    @default("medium") // low | medium | high | urgent
+  assignedClientId      String?   @map("assigned_client_id")
+  dueDate               DateTime? @map("due_date")
+  resolvedAt            DateTime? @map("resolved_at")
+  closeReason           String?   @map("close_reason")
+  monitoringIntervalDays Int?     @map("monitoring_interval_days")
+  monitoringNextCheck   DateTime? @map("monitoring_next_check")
+  deletedAt             DateTime? @map("deleted_at")
+  orderIndex            Int       @default(0) @map("order_index")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  googleTaskId      String?   @unique @map("google_task_id")
+  googleTasklistId  String?   @map("google_tasklist_id")
+  googleEventId     String?   @unique @map("google_event_id")
+  googleEtag        String?   @map("google_etag")
+  syncStatus        String    @default("local") @map("sync_status")
+  syncError         String?   @map("sync_error")
+  lastSyncedAt      DateTime? @map("last_synced_at")
+
+  mainProject  MainProject? @relation(fields: [mainProjectId], references: [id], onDelete: Cascade)
+  subProject   SubProject?  @relation(fields: [subProjectId], references: [id], onDelete: Cascade)
+  updates      TaskUpdate[]
+  linksFrom    TaskLink[]    @relation("SourceTask")
+  linksTo      TaskLink[]    @relation("TargetTask")
+  clientRequest ClientRequest?
+
+  @@index([mainProjectId, status])
+  @@index([subProjectId, status])
+  @@index([monitoringNextCheck])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+// ─── Task Updates (append-only thread) ────────────────────────────────────
+
+model TaskUpdate {
+  id           String    @id @default(cuid())
+  taskId       String    @map("task_id")
+  actorUserId  String?   @map("actor_user_id")
+  body         String
+  followUpDate DateTime? @map("follow_up_date")
+  editedAt     DateTime? @map("edited_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([followUpDate])
+  @@map("task_updates")
+}
+
+// ─── Task Links ────────────────────────────────────────────────────────────
+
+model TaskLink {
+  id           String   @id @default(cuid())
+  sourceTaskId String   @map("source_task_id")
+  targetTaskId String   @map("target_task_id")
+  linkType     String   @default("related") @map("link_type") // related | blocks | blocked_by | duplicate
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  sourceTask Task @relation("SourceTask", fields: [sourceTaskId], references: [id], onDelete: Cascade)
+  targetTask Task @relation("TargetTask", fields: [targetTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceTaskId, targetTaskId, linkType])
+  @@map("task_links")
+}
+
+// ─── Reports ───────────────────────────────────────────────────────────────
+// Exactly one of mainProjectId / subProjectId must be set (enforced by trigger)
+
+model Report {
+  id            String    @id @default(cuid())
+  refId         String?   @unique @map("ref_id")
+  mainProjectId String?   @map("main_project_id")
+  subProjectId  String?   @map("sub_project_id")
+  title         String
+  body          String
+  periodStart   DateTime? @map("period_start")
+  periodEnd     DateTime? @map("period_end")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  mainProject    MainProject?   @relation(fields: [mainProjectId], references: [id], onDelete: Cascade)
+  subProject     SubProject?    @relation(fields: [subProjectId], references: [id], onDelete: Cascade)
+  clientRequest  ClientRequest?
+
+  @@map("reports")
+}
+
+// ─── Meetings ──────────────────────────────────────────────────────────────
+// Exactly one of mainProjectId / subProjectId may be set (both nullable = standalone)
+
+model Meeting {
+  id            String    @id @default(cuid())
+  refId         String?   @unique @map("ref_id")
+  mainProjectId String?   @map("main_project_id")
+  subProjectId  String?   @map("sub_project_id")
+  title         String
+  meetingDate   DateTime  @map("meeting_date")
+  attendees     String?   // comma-separated or free-form text
+  content       String?   // markdown body / notes
+  archivedAt    DateTime? @map("archived_at")
+  deletedAt     DateTime? @map("deleted_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  googleEventId     String?   @unique @map("google_event_id")
+  googleCalendarId  String?   @map("google_calendar_id")
+  googleEtag        String?   @map("google_etag")
+  syncStatus        String    @default("local") @map("sync_status")
+  syncError         String?   @map("sync_error")
+  lastSyncedAt      DateTime? @map("last_synced_at")
+
+  mainProject   MainProject?   @relation(fields: [mainProjectId], references: [id], onDelete: Cascade)
+  subProject    SubProject?    @relation(fields: [subProjectId], references: [id], onDelete: Cascade)
+  clientRequest ClientRequest?
+
+  @@index([mainProjectId])
+  @@index([subProjectId])
+  @@index([meetingDate])
+  @@map("meetings")
+}
+
+// ─── Client Requests ───────────────────────────────────────────────────────
+
+model ClientRequest {
+  id              String    @id @default(cuid())
+  clientId        String    @map("client_id")
+  mainProjectId   String?   @map("main_project_id")
+  linkedTaskId    String?   @unique @map("linked_task_id")
+  linkedMeetingId String?   @unique @map("linked_meeting_id")
+  linkedReportId  String?   @unique @map("linked_report_id")
+  // Client's optional reference to an existing entity for context
+  refEntityType   String?   @map("ref_entity_type") // task | meeting | report
+  refEntityId     String?   @map("ref_entity_id")
+  requestType     String    @default("task") @map("request_type") // task | meeting | report | question | other
+  title           String
+  description     String?
+  status          String    @default("pending") // pending | accepted | in_progress | completed | rejected
+  adminNotes      String?   @map("admin_notes")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  client         Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  mainProject    MainProject? @relation(fields: [mainProjectId], references: [id], onDelete: SetNull)
+  linkedTask     Task?        @relation(fields: [linkedTaskId], references: [id], onDelete: SetNull)
+  linkedMeeting  Meeting?     @relation(fields: [linkedMeetingId], references: [id], onDelete: SetNull)
+  linkedReport   Report?      @relation(fields: [linkedReportId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("client_requests")
+}
+
+// ─── Audit Log ─────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id")
+  entityName  String?  @map("entity_name")
+  action      String
+  actorUserId String?  @map("actor_user_id")
+  beforeJson  String?  @map("before_json")
+  afterJson   String?  @map("after_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─── Entity Counters (sequential ref IDs per entity type) ─────────────────
+
+model EntityCounter {
+  type String @id  // TSK | RPT | MTG
+  seq  Int    @default(0)
+
+  @@map("entity_counters")
+}
+
+// ─── Idempotency Keys ──────────────────────────────────────────────────────
+
+model IdempotencyKey {
+  id         String   @id @default(cuid())
+  key        String   @unique
+  response   String
+  createdAt  DateTime @default(now()) @map("created_at")
+  expiresAt  DateTime @map("expires_at")
+
+  @@map("idempotency_keys")
+}
+
+// ─── Backup Log ─────────────────────────────────────────────────────────────
+// Written to by the Raspberry Pi backup script (psql INSERT/UPDATE). Read by
+// the API to power Settings → Backups in the web app. Status values:
+//   in_progress — row inserted at script start; finishedAt + result fields null
+//   success     — pg_dump + age encryption completed; bytes/tableCount set
+//   failure     — anything went wrong; `error` carries the message
+
+model BackupLog {
+  id          String    @id @default(cuid())
+  startedAt   DateTime  @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+  status      String
+  bytes       Int?      // size of the encrypted dump on disk
+  tableCount  Int?      @map("table_count")
+  durationMs  Int?      @map("duration_ms")
+  filename    String?
+  error       String?
+  piHostname  String?   @map("pi_hostname")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([startedAt(sort: Desc)])
+  @@map("backup_log")
+}

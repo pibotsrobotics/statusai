@@ -1,0 +1,28 @@
+{
+  "name": "machine-v2",
+  "private": true,
+  "version": "0.0.1",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "pnpm --filter api dev",
+    "build": "pnpm --filter api build",
+    "db:generate": "cd packages/db && node_modules/.bin/prisma generate --schema=prisma/schema.prisma",
+    "db:migrate": "cd packages/db && DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" node_modules/.bin/prisma migrate deploy --schema=prisma/schema.prisma",
+    "db:seed": "cd packages/db && DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" node_modules/.bin/tsx prisma/seed.ts",
+    "db:studio": "cd packages/db && DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" node_modules/.bin/prisma studio --schema=prisma/schema.prisma",
+    "db:backup": "DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" packages/db/node_modules/.bin/tsx packages/db/scripts/backup.ts",
+    "db:restore": "DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" packages/db/node_modules/.bin/tsx packages/db/scripts/restore.ts",
+    "db:purge": "DATABASE_URL=\"file:/Users/nxhyn/Desktop/side projects/machine-v2/data.db\" packages/db/node_modules/.bin/tsx packages/db/scripts/purge.ts",
+    "test": "cd apps/api && node_modules/.bin/vitest run"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "dependencies": {
+    "postcss-selector-parser": "^7.1.4"
+  },
+  "devDependencies": {
+    "pg": "^8.21.0"
+  }
+}
